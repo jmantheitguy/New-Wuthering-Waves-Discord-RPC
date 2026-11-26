@@ -1,0 +1,8 @@
+/config.json
+/tray-settings.json
+/map-data-*.json
+/.installer-build/
+/dist/
+/wuwa.ico
+*.exe
+*.part
