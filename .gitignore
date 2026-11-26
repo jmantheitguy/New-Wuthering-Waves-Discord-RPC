@@ -6,3 +6,6 @@
 /wuwa.ico
 *.exe
 *.part
+*.pk8
+*.pfx
+*.p12

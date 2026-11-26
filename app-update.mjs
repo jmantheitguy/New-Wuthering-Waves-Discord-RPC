@@ -61,8 +61,18 @@ function trustedRelease(envelope, settings) {
         throw new Error('Invalid update manifest.');
     }
     const message = Buffer.from(envelope.payload, 'base64');
-    const key = createPublicKey({ key: Buffer.from(settings.publicKey, 'base64'), format: 'der', type: 'spki' });
-    if (!verify('sha256', message, key, Buffer.from(envelope.signature, 'base64'))) {
+    const signature = Buffer.from(envelope.signature, 'base64');
+    const keys = [settings.publicKey, ...(Array.isArray(settings.recoveryKeys) ? settings.recoveryKeys : [])];
+    const valid = keys.some(encoded => {
+        if (typeof encoded !== 'string') return false;
+        try {
+            const key = createPublicKey({ key: Buffer.from(encoded, 'base64'), format: 'der', type: 'spki' });
+            return verify('sha256', message, key, signature);
+        } catch {
+            return false;
+        }
+    });
+    if (!valid) {
         throw new Error('Update manifest signature did not match the publisher.');
     }
     const release = JSON.parse(message.toString('utf8'));

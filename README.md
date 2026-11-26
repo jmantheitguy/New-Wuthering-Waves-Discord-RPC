@@ -56,6 +56,18 @@ On Windows, use PowerShell 7, the NSIS compiler, and a signed Node.js Windows x6
 gh release create v1.2.0 .\dist\WuWaPresence-Setup-1.2.0-x64.exe .\dist\wuwa-update.json --title "WuWa Presence 1.2.0" --generate-notes
 ```
 
-The version must increase for each release. Upload both files to the same stable GitHub release. If you code-sign Setup, run `New-UpdateManifest.ps1` on the signed file before uploading it. The build embeds the public key and uses the private key from the publisher's Windows key store to sign the manifest. Existing installations trust that public key, so keep using the same publisher key for future releases.
+The version must increase for each release. Upload both files to the same stable GitHub release. The build uses the primary key from the publisher's Windows key store to sign the update manifest.
+
+### Recovering the update signer
+
+Releases with the enrolled recovery public key can also validate manifests signed by the recovery key. Keep the encrypted `.pk8` file on separate backup storage and its passphrase somewhere you can access independently. The private key belongs outside GitHub and outside the installer.
+
+If the primary Windows key is unavailable, run `Build-Installer.ps1` with `-RecoveryKeyFile 'F:\path\recovery.pk8'`. It prompts locally for the passphrase. Installations that still trust only the primary key must first install a release that enrolled the recovery key, such as v1.2.0.
+
+### Windows code signing
+
+For a trusted certificate in the Windows certificate store, pass `-SignTool` and `-CertificateThumbprint` to `Build-Installer.ps1`. Add `-MachineCertificate` if the certificate is in the Local Machine store. For [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-signing-integrations), pass `-SignTool`, `-ArtifactSigningDlib`, and `-ArtifactSigningMetadata` after configuring a trusted certificate profile.
+
+The build signs the tray executable before packaging, signs and verifies Setup afterward, then generates the update manifest from the final installer. If you sign Setup separately, rerun `New-UpdateManifest.ps1` on the signed file before publishing.
 
 The name lookup uses [Arikatsu’s 3.8 data tables](https://github.com/Arikatsu/WutheringWaves_Data/tree/a96f6c6e87717d528a340de37374d9fc5a5ba563). The log format is documented in the [WuWa Tracker importer](https://github.com/wuwatracker/wuwatracker/blob/main/import.ps1). Discord communication uses its [local RPC protocol](https://docs.discord.com/developers/topics/rpc).

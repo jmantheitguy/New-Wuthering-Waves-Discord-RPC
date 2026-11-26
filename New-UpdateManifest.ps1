@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory)] [string] $Installer,
     [Parameter(Mandatory)] [ValidatePattern('^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$')] [string] $Version,
-    [string] $Repository = 'jmantheitguy/New-Wuthering-Waves-Discord-RPC'
+    [string] $Repository = 'jmantheitguy/New-Wuthering-Waves-Discord-RPC',
+    [string] $RecoveryKeyFile,
+    [SecureString] $RecoveryPassphrase
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,8 +15,7 @@ $expectedName = "WuWaPresence-Setup-$Version-x64.exe"
 if ($file.Name -ne $expectedName -or $file.VersionInfo.ProductVersion -ne $Version) {
     throw 'The installer filename and product version must match the release version.'
 }
-$key = Open-WuWaPublisherKey
-$rsa = [Security.Cryptography.RSACng]::new($key)
+$rsa = Open-WuWaReleaseSigner $RecoveryKeyFile $RecoveryPassphrase
 try {
     $entry = [ordered] @{
         app = 'WuWaPresence'
@@ -37,5 +38,4 @@ try {
     Get-Item -LiteralPath $manifestPath
 } finally {
     $rsa.Dispose()
-    $key.Dispose()
 }
